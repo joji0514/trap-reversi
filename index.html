@@ -460,7 +460,7 @@ function finishGame(animate=true){
  const black=b.filter(x=>x===1).length,white=b.filter(x=>x===-1).length
  const diff=black-white,mode=Math.sign(diff)
  endDialog.dataset.mode=mode
- $('verdict').textContent=mode>0?'VICTORY':mode<0?'DEFEAT':'DRAW'
+ $('verdict').textContent=mode>0?'WIN':mode<0?'LOSE':'DRAW'
  $('caption').textContent=mode===0?'引き分け':Math.abs(diff)+'石差で'+(mode>0?'勝利':'敗北')
  $('medal').innerHTML=mode>0?
  '<path d="M-40 14L-46 -24L-21 -5L0 -39L21 -5L46 -24L40 14Z M-39 21H39V30H-39Z"/><path fill="#7d325c" d="M0 -15L9 -2L0 10L-9 -2Z"/><circle cx="0" cy="-43" r="4"/><circle cx="-47" cy="-28" r="4"/><circle cx="47" cy="-28" r="4"/>':
