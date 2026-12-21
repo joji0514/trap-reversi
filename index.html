@@ -33,6 +33,9 @@ dialog{width:min(92%,460px);padding:26px;line-height:1.8}dialog::backdrop{backgr
  main{display:grid;grid-template-columns:min(54vw,calc(100svh - 60px)) 1fr;grid-template-rows:auto 1fr auto;width:95vw;max-width:780px;min-height:0;margin:4px auto;align-items:center}
  #frame{grid-area:1/1/4/2}.wheel{display:block;padding:6px}#dial{display:block;width:min(38svh,30vw);margin:auto}.wheel h3{display:none}h2{font-size:14px}footer{font-size:11px}
 }
+#spin:has(.picked)>g:not(.picked){opacity:.45}
+#spin .picked>path{stroke:#fff3ae;stroke-width:4;fill-opacity:.48}
+#spin .picked>g{color:white!important;filter:drop-shadow(0 0 3px #ffe6aa)}
 </style>
 <canvas id="sky" width="1600" height="960"></canvas>
 <header><h1 id="brand">TRAP REVERSI</h1><nav><button id="guide" aria-label="遊び方"></button><button id="book" aria-label="カード図鑑"></button><button class="tool" id="sound" title="サウンド"></button><button class="tool" id="speed" title="演出速度">×1</button></nav></header>
@@ -76,15 +79,35 @@ const names=['罠なし','影分身','一列支配','大爆発','時止め','白
 const effects=['通常の石を置く。','発動地点から近い空きマスに味方を3個召喚。満杯なら自身を取り返す。','縦か横のランダムな一列を、空きマスごと自分の色で埋める。','罠を中心に3×3の石と罠を敵味方ごと消す。残り9石以下で両者が置けない場合は中央4石から再開。','次の手を打った後、もう一度置ける。重複なし。置けないと失効。','盤上の白石と黒石をすべて入れ替える。空きマスはそのまま。反転した石の未発動の罠は消える。']
 const odds=[50,17,12,13,7.5,0.5],colors=['#c8c0d3','#86dcff','#ff876a','#ffda67','#efa1ff','#77f7d3']
 function row(i){return `<i class="icon" style="color:${colors[i]}">${icon(i)}</i><span>${names[i]}</span><em>${odds[i]}%</em>`}
-let ring='',order=[1,2,3,4,5,0]
-order.forEach((i,k)=>{
+const order=[1,2,3,4,5,0],hiddenOrder=[6,0,6,0,6,0]
+function sectors(items){
+ let ring=''
+ items.forEach((i,k)=>{
+ const color=colors[i]||'#e4aeff'
+ ring+=`<g transform="rotate(${k*60})"><path d="M0 0L-47 -81.4A94 94 0 0 1 47 -81.4Z" fill="${color}" fill-opacity=".25" stroke="#dcbb80"/><g style="color:${color}" transform="translate(-17 -80)scale(1.42)">${i===6?'<text x="12" y="21" text-anchor="middle" font-size="26" font-weight="bold" fill="currentColor">?</text>':path(i)}</g></g>`
+ })
+ return ring
+}
+order.forEach(i=>{
  $('list').insertAdjacentHTML('beforeend',`<button class="row" onclick="detail(${i})">${row(i)}</button>`)
- ring+=`<g transform="rotate(${k*60})"><path d="M0 0L-47 -81.4A94 94 0 0 1 47 -81.4Z" fill="${colors[i]}" fill-opacity=".25" stroke="#dcbb80"/><g style="color:${colors[i]}" transform="translate(-17 -80)scale(1.42)">${path(i)}</g></g>`
 })
+async function prepareWheel(player,trap){
+ const items=player===1?order:hiddenOrder
+ const index=items.indexOf(player===1?trap:trap?6:0)
+ const wheel=$('spin')
+ wheel.innerHTML=sectors(items)
+ const from=angle
+ angle+=720+((-60*index-angle)%360+360)%360
+ const rotate=a=>'rotate('+a+'deg)'
+ wheel.style.transform=rotate(angle)
+ const animation=wheel.animate([{transform:rotate(from)},{transform:rotate(angle)}],{duration:fast?150:450,easing:'ease-out'})
+ await animation.finished.catch(()=>{})
+ return wheel.children[index]
+}
 $('dial').innerHTML=`<defs><linearGradient id="gold" x2=".4" y2="1"><stop stop-color="#fff2a8"/><stop offset=".45" stop-color="#af7337"/><stop offset=".75" stop-color="#ffe29d"/><stop offset="1" stop-color="#a56735"/></linearGradient><radialGradient id="gem"><stop stop-color="#d9a8ff"/><stop offset=".45" stop-color="#9435dd"/><stop offset="1" stop-color="#320c62"/></radialGradient></defs>
 <circle r="109" fill="#1c102a" stroke="url(#gold)" stroke-width="4"/><circle r="96" stroke="url(#gold)" stroke-width="3" fill="#100920"/>
 ${Array.from({length:60},(_,i)=>`<circle cy="-102" transform="rotate(${i*6})" r="${i%5?1:3}" fill="#ffe2a0"/>`).join('')}
-<g id="spin">${ring}</g><circle r="32" fill="#261530" stroke="url(#gold)" stroke-width="3"/><circle r="26" fill="url(#gem)" stroke="#ffdf90"/><g transform="translate(-18 -18)scale(1.5)" color="#fff2bc">${path(7)}</g><path fill="url(#gold)" stroke="#ffedab" d="M0 -81L-12 -113L0 -119L12 -113Z"/>`
+<g id="spin">${sectors(order)}</g><circle r="32" fill="#261530" stroke="url(#gold)" stroke-width="3"/><circle r="26" fill="url(#gem)" stroke="#ffdf90"/><g transform="translate(-18 -18)scale(1.5)" color="#fff2bc">${path(7)}</g><path fill="url(#gold)" stroke="#ffedab" d="M0 -81L-12 -113L0 -119L12 -113Z"/>`
 function show(html){$('content').innerHTML=html;$('popup').showModal()}
 $('logs').onclick=()=>show('<h3>対戦ログ</h3><div style="max-height:55svh;overflow:auto">'+$('history').innerHTML+'</div>')
 function detail(i){show('<h3>'+names[i]+'　'+odds[i]+'%</h3>'+effects[i])}
@@ -193,12 +216,10 @@ async function run(m,id){
   $('status').textContent=who(p)+'の抽選';$('result').textContent='抽選中…'
   let pending=steps[0].t.slice();pending[last]=0
   render({...steps[0],t:pending,prev})
-  let end=p==1?-60*order.indexOf(trap):30
-  angle+=720+((end-angle)%360+360)%360
-  $('spin').style.transition='transform '+(fast?150:450)+'ms ease-out'
-  $('spin').style.transform='rotate('+angle+'deg)'
   lights(true)
-  await wait(470);if(id!=epoch)return
+  const selected=await prepareWheel(p,trap)
+  if(id!=epoch)return
+  selected.classList.add('picked')
   render(steps[0]);$('result').textContent=who(p)+'　'+label;log(who(p)+' '+pos(last)+'　'+label)
   tone(trap?640:320,.09)
   await wait(240);if(id!=epoch)return
@@ -244,7 +265,7 @@ function start(){
  triggered=0;endDialog.close();$('result').onclick=null;$('result').disabled=true
  turnNo=0;bonus=0;extra=false;lights(false);epoch++;$('popup').close();b=initial();t=Array(36).fill(0);p=1;last=null
  $('history').innerHTML='';log('対戦開始　あなたが先手です')
- $('result').textContent='石を置いて抽選';angle=0;$('spin').style.transition='none';$('spin').style.transform='none';ready()
+ $('result').textContent='石を置いて抽選';angle=0;$('spin').getAnimations().forEach(a=>a.cancel());$('spin').innerHTML=sectors(order);$('spin').style.transition='none';$('spin').style.transform='none';ready()
 }
 $('reset').onclick=()=>show('<h3>初めから遊びますか？</h3>現在の対戦は終了します。<button onclick="start()">新しく対戦する</button>')
 </script>
