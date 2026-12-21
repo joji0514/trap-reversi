@@ -1,0 +1,240 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trap Reversi | トラップリバーシ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f9efd9;background:#0b0817;font:14px "Noto Sans CJK JP",sans-serif;min-height:100vh}canvas{position:fixed;inset:0;width:100%;height:100%;z-index:-1}button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}button:hover{color:#ffe4a4;filter:brightness(1.3)}svg{vertical-align:middle;width:21px;height:21px}header,nav,.row,.score,footer{display:flex;align-items:center;justify-content:space-between}header{padding:0 4%;height:76px;background:#0d091ace;border-bottom:1px solid #a7875455}h1,h2,h3,.serif,strong{font-family:Georgia,"Noto Serif CJK JP",serif}h1{font-size:clamp(18px,2.2vw,32px);letter-spacing:.09em;background:linear-gradient(#fff8cc 20%,#deb468 78%);background-clip:text;color:transparent;margin:0}h1 svg{width:46px;height:50px;color:#ffdc92;margin-right:12px}nav{gap:19px}nav button{display:flex;gap:7px;align-items:center;font-size:13px}nav svg,footer svg,h3 svg{color:#eac682}.tool{border:1px solid #776044;border-radius:6px;padding:8px 10px;min-width:42px;justify-content:center}main{width:min(94%,1160px);margin:clamp(18px,4vh,55px) auto;display:grid;grid-template-columns:23fr 52fr 25fr;gap:2%;align-items:stretch}
+aside{display:flex;flex-direction:column;gap:16px;min-width:0}.panel,dialog{background:linear-gradient(130deg,#271939f7,#110d20f7 70%);border:1px solid #967548;border-radius:10px;box-shadow:inset 0 0 0 4px #130d20,inset 0 0 0 5px #b7895333,0 8px 25px #0006;padding:20px;color:inherit}
+.score{gap:12px;position:relative;height:110px}.score.active{border-color:#f4d18c;box-shadow:inset 0 0 24px #f6bb4720,0 0 16px #fcbd5330}.score.active:before{content:"";position:absolute;top:calc(50% - 5px);left:-6px;background:#fff6c7;box-shadow:0 0 12px gold;width:10px;height:10px;transform:rotate(45deg)}.score b{flex:1;font-size:16px}.score small{display:block;font:11px Georgia;color:#c8b79d;letter-spacing:2px;margin-top:5px}strong{font-size:38px;font-weight:400}.stone{display:grid;place-items:center;border-radius:50%;width:80%;aspect-ratio:1;background:radial-gradient(circle at 34% 21%,#606072,#252433 36%,#060510 76%);box-shadow:inset 0 2px 2px #fffd,inset 0 -3px 2px #0009,0 4px 4px #0009}.white{background:radial-gradient(circle at 37% 28%,white 20%,#f4f1ef 50%,#aaa8b6 86%)}.score i{width:24%;max-width:55px}.log{flex:1;min-height:155px;position:relative}h3{font-size:17px;margin:0 0 10px;color:#f4d698;letter-spacing:.08em;border-bottom:1px solid #99754966;padding-bottom:12px}h3 svg,footer svg{margin-right:9px}#history{position:absolute;inset:66px 16px 15px;overflow:auto;scrollbar-width:thin;font-size:13px;color:#dbd4e7}#history div{padding:9px 3px;border-bottom:1px solid #fff1}#history span{color:#b89bce;font:12px Georgia;margin-right:10px}
+section{text-align:center;min-width:0}h2{display:flex;align-items:center;justify-content:center;gap:15px;letter-spacing:.12em;font-size:21px;margin:0 0 18px;color:#ffe3a0;text-shadow:0 0 16px #ffa70077}h2:before,h2:after{content:"";width:20%;height:9px;background:linear-gradient(90deg,transparent,#e6bc73) left center/95% 1px no-repeat,linear-gradient(45deg,transparent 30%,#e6bc73 30% 70%,transparent 70%) right center/9px 9px no-repeat}h2:after{transform:rotate(180deg)}
+#frame{position:relative;padding:3.2%;background:linear-gradient(135deg,#54364f,#1e1527 30%,#352339 70%,#171022);border:2px solid #e2ba75;border-radius:9px;box-shadow:0 12px 38px #000a,inset 0 0 0 4px #201422,inset 0 0 0 5px #ae8247}
+.corner{position:absolute;width:10%;height:10%;color:#ffda86;pointer-events:none;z-index:2}#board{display:grid;grid-template-columns:repeat(8,1fr);background:radial-gradient(ellipse at 46% 36%,#207660,#115243 68%,#06342f);border:2px solid #09201c;box-shadow:0 0 0 1px #bc9453,0 0 10px #000,inset 0 0 38px #0006}
+.cell{position:relative;aspect-ratio:1;display:grid;place-items:center;padding:0;border:1px solid #06251fa1;box-shadow:inset 1px 1px #a0ffdc16;cursor:default}.cell:nth-child(3n){background:#ffffff03}.legal,.mine{cursor:pointer}.legal:after{content:"";width:20%;aspect-ratio:1;background:#ffe6a5;border-radius:50%;box-shadow:0 0 10px #ffdf7888}.legal:hover{background:#ffd96936}.last{background-color:#e3be4544!important}.stone svg{width:66%;height:66%;color:#f1cbff;filter:drop-shadow(0 0 3px #9e00ff)}.white svg{color:#6417b6}.armed{outline:2px solid #da91ff;box-shadow:0 0 15px #b62dff}.flip{animation:flip .34s}@keyframes flip{50%{transform:rotateX(90deg)}}
+footer{margin-top:17px;color:#ccc2da;font-size:13px;justify-content:center;gap:22px}footer button{color:#f3d596}.wheel{text-align:center;padding:18px 12px}.wheel h3{margin:0 8px;border:none;padding:0}#dial{width:98%;height:auto;overflow:visible;filter:drop-shadow(0 4px 8px #0009);margin:8px 0}#result{background:#09061391;color:#e3c6ff;border:1px solid #664785;padding:7px;border-radius:5px;margin:0 6px;font-size:13px}
+.list{flex:1;display:flex;flex-direction:column;justify-content:space-between}.row{width:100%;gap:10px;text-align:left;padding:4px 0;font-size:13px}.row span{flex:1}.row em{font:15px Georgia;color:#ecd49e}.icon{display:grid;place-items:center;width:31px;height:31px;background:color-mix(in srgb,currentColor 15%,#0c0920);border:1px solid;border-radius:5px}
+dialog{width:min(92%,460px);padding:26px;line-height:1.8}dialog::backdrop{background:#070411bc;backdrop-filter:blur(5px)}dialog button{display:block;margin:15px auto 0;border:1px solid #dbb573;padding:7px 26px;border-radius:5px}#card{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;width:240px;border:4px double #f7ce87;background:radial-gradient(ellipse,#582287,#140b28 73%);padding:20px;box-shadow:0 0 60px #ac42ef,0 0 0 100vmax #07031677;pointer-events:none;animation:pop .26s}#card svg{width:115px;height:115px;display:block;margin:16px auto;filter:drop-shadow(0 0 12px currentColor)}@keyframes pop{from{transform:translate(-50%,-50%) scale(.3) rotate(-15deg)}}
+@media(max-width:1000px){.panel{padding:13px}.score{gap:7px;height:82px}.score b{font-size:14px}strong{font-size:30px}.row{font-size:12px;gap:6px}.icon{width:25px;height:25px}#history{inset:56px 10px 12px}nav{gap:8px}}
+@media(max-width:800px){header{height:60px;padding:0 3%}h1 svg{width:29px;margin-right:5px}nav span{display:none}nav button,.tool{padding:4px;min-width:28px;border:0}main{display:flex;flex-direction:column;max-width:550px;gap:14px;margin:13px auto}aside{display:contents}.scores{display:flex;gap:12px}.score{width:50%;height:63px}.score small{font-size:9px}.score i{max-width:36px}h2{font-size:17px;margin-bottom:10px}.log{order:5}footer{margin-top:10px;font-size:12px;gap:12px}.wheel{display:grid;grid-template-columns:36% 1fr;align-items:center}#dial{grid-area:1/1/3/2;margin:0}.wheel h3{font-size:15px}.row{font-size:14px}.list{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}.list h3{grid-column:span 2}.row em{font-size:12px}}
+@media(min-width:801px){.scores{display:contents}}
+</style>
+<canvas id="sky" width="1600" height="960"></canvas>
+<header><h1 id="brand">TRAP REVERSI</h1><nav><button id="guide" aria-label="遊び方"></button><button id="book" aria-label="カード図鑑"></button><button class="tool" id="sound" title="サウンド"></button><button class="tool" id="speed" title="演出速度">×1</button></nav></header>
+<main><aside><div class="scores"><div class="panel score" id="black"><i class="stone"></i><b>あなた<small>PLAYER</small></b><strong>2</strong></div><div class="panel score" id="white"><i class="stone white"></i><b>CPU<small>OPPONENT</small></b><strong>2</strong></div></div>
+<div class="panel log"><h3 id="logtitle">対戦ログ</h3><div id="history"></div></div></aside>
+<section><h2 id="status" aria-live="polite"></h2><div id="frame"><div id="board"></div></div><footer><span id="turn"></span><button id="reset">初めから</button></footer></section>
+<aside><div class="panel wheel"><h3>トラップルーレット</h3><svg id="dial" viewBox="-120 -120 240 240"></svg><div id="result" aria-live="polite">石を置いて抽選</div></div><div class="panel list" id="list"><h3>抽選確率</h3></div></aside></main>
+<div id="card" hidden></div><dialog id="popup"><div id="content"></div><form method="dialog"><button>閉じる</button></form></dialog>
+<script>
+const $=s=>document.getElementById(s)
+const paths=[
+'M5 5L19 19M19 5L5 19',
+'M12 2L21 6Q21 18 12 22Q3 18 3 6Z M12 6V18L17 9Z',
+'M12 1L14 9L20 5L16 10L23 12L16 14L20 20L14 16L12 23L10 16L4 20L8 14L1 12L8 10L4 4L10 9Z',
+'M14 2H20L13 10H19L6 23L10 14H4Z',
+'M12 1Q-2 12 12 23Q26 12 12 1ZM11 7L8 12M14 9L10 16',
+'M5 2H19M5 22H19M6 2C6 11 18 13 18 22M18 2C18 11 6 13 6 22M9 19L12 16L15 19Z',
+'M12 1L21 8L18 19L6 19L3 8ZM3 8H21L12 23ZM12 1L6 19M12 1L18 19',
+'M12 1L14 8L21 10L14 12L12 20L10 12L3 10L10 8ZM3 4Q-2 20 12 23Q26 20 21 4Q21 16 12 17Q3 16 3 4Z',
+'M12 20Q7 17 2 19V4Q7 2 12 5Q17 2 22 4V19Q17 17 12 20V5',
+'M5 3H19V21H5ZM12 6L16 12L12 18L8 12Z',
+'M2 9H6L11 4V20L6 15H2ZM15 8Q19 12 15 16M18 4Q26 12 18 20',
+'M2 9H6L11 4V20L6 15H2ZM16 9L22 15M22 9L16 15',
+'M4 5V11H10M4 11A9 9 0 1 1 7 19',
+'M3 4H21V20H3ZM7 8H17M7 12H17M7 16H13']
+const path=i=>'<path d="'+paths[i]+'" fill="none" stroke="currentColor" stroke-width="'+(i==7?1:1.7)+'" stroke-linejoin="round" stroke-linecap="round"/>'
+const icon=i=>'<svg viewBox="0 0 24 24">'+path(i)+'</svg>'
+for(let [id,i,label] of [['brand',7],['guide',8,'遊び方'],['book',9,'カード図鑑'],['logtitle',13],['reset',12],['sound',10]])$(id).innerHTML=icon(i)+(label?'<span>'+label+'</span>':$(id).innerHTML)
+for(let i=0;i<4;i++)$('frame').insertAdjacentHTML('beforeend',`<svg class="corner" style="transform:rotate(${i*90}deg);${['left:-1%;top:-1%','right:-1%;top:-1%','right:-1%;bottom:-1%','left:-1%;bottom:-1%'][i]}" viewBox="0 0 60 60"><path fill="#24132d" stroke="currentColor" stroke-width="2" d="M3 3H59L27 9L18 18L9 27L3 59Z"/><path fill="#efc473" d="M10 3L17 10L10 17L3 10ZM22 22L45 12L29 25L12 45Z"/></svg>`)
+const ctx=$('sky').getContext('2d')
+for(let i=0;i<350;i++){
+ let x=Math.random()*1600,y=480+300*Math.sin(x/220)+Math.random()*460-230,r=Math.random()*230+30,g=ctx.createRadialGradient(x,y,0,x,y,r)
+ g.addColorStop(0,'#843ebe11');g.addColorStop(1,'#35145600');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)
+}
+for(let i=0;i<2200;i++){
+ let x=Math.random()*1600,y=Math.random()*960,r=Math.random()*1.4
+ ctx.fillStyle=i%3?'#f4ccff88':'#ffdfaa99';ctx.fillRect(x,y,r,r)
+ if(i%55==0){ctx.fillRect(x-4,y,9,1);ctx.fillRect(x,y-5,1,11)}
+}
+const names=['ハズレ','鉄壁の結界','十字爆雷','雷神の裁き','反逆の鏡','時空逆転']
+const effects=['罠はセットされません。','この石だけ元の色に戻す。','上下左右の相手の石を自分の色にする。','斜めに隣接する相手の石を自分の色にする。','相手が今置いた石を自分の色にする。','この手で通常反転された石をすべて元の色に戻す。']
+const odds=[50,15,10,10,10,5],colors=['#c8c0d3','#86dcff','#ff876a','#ffda67','#efa1ff','#77f7d3']
+function row(i){return `<i class="icon" style="color:${colors[i]}">${icon(i)}</i><span>${names[i]}</span><em>${odds[i]}%</em>`}
+let ring='',order=[1,2,3,4,5,0]
+order.forEach((i,k)=>{
+ $('list').insertAdjacentHTML('beforeend',`<button class="row" onclick="detail(${i})">${row(i)}</button>`)
+ ring+=`<g transform="rotate(${k*60})"><path d="M0 0L-47 -81.4A94 94 0 0 1 47 -81.4Z" fill="${colors[i]}" fill-opacity=".25" stroke="#dcbb80"/><g style="color:${colors[i]}" transform="translate(-17 -80)scale(1.42)">${path(i)}</g></g>`
+})
+$('dial').innerHTML=`<defs><linearGradient id="gold" x2=".4" y2="1"><stop stop-color="#fff2a8"/><stop offset=".45" stop-color="#af7337"/><stop offset=".75" stop-color="#ffe29d"/><stop offset="1" stop-color="#a56735"/></linearGradient><radialGradient id="gem"><stop stop-color="#d9a8ff"/><stop offset=".45" stop-color="#9435dd"/><stop offset="1" stop-color="#320c62"/></radialGradient></defs>
+<circle r="109" fill="#1c102a" stroke="url(#gold)" stroke-width="4"/><circle r="96" stroke="url(#gold)" stroke-width="3" fill="#100920"/>
+${Array.from({length:60},(_,i)=>`<circle cy="-102" transform="rotate(${i*6})" r="${i%5?1:3}" fill="#ffe2a0"/>`).join('')}
+<g id="spin">${ring}</g><circle r="32" fill="#261530" stroke="url(#gold)" stroke-width="3"/><circle r="26" fill="url(#gem)" stroke="#ffdf90"/><g transform="translate(-18 -18)scale(1.5)" color="#fff2bc">${path(7)}</g><path fill="url(#gold)" stroke="#ffedab" d="M0 -81L-12 -113L0 -119L12 -113Z"/>`
+function show(html){$('content').innerHTML=html;$('popup').showModal()}
+function detail(i){show('<h3>'+names[i]+'　'+odds[i]+'%</h3>'+effects[i])}
+$('book').onclick=()=>show('<h3>カード図鑑</h3>'+order.map(i=>'<div class="row">'+row(i)+'</div>'+effects[i]).join(''))
+$('guide').onclick=()=>show('<h3>遊び方</h3>あなたは黒で先手。金色の点を選んで白石を挟み、ひっくり返します。置けないときは自動パス。両者が置けなくなると、石が多い方の勝ちです。<p>石を置くと自動抽選。紫に光る石は罠付きです。自分の罠はタップで確認できます。相手の罠は発動まで秘密です。各結果の確率は抽選確率欄をご覧ください。</p>罠を裏返すと左上から行ごとに一度ずつ発動。効果で反転した石の罠は発動せず消えます。時空逆転でも消費した罠は戻りません。')
+const dirs=[-8,-1,1,8,-9,-7,7,9]
+function near(i,j){return j>=0&&j<64&&Math.abs(i%8-j%8)<=1}
+function moves(b,p){
+ let out=[]
+ for(let i=0;i<64;i++)if(!b[i]){
+  let flips=[]
+  for(let d of dirs){
+   let j=i+d,line=[]
+   while(near(j-d,j)&&b[j]==-p){line.push(j);j+=d}
+   if(near(j-d,j)&&b[j]==p)flips.push(...line)
+  }
+  if(flips.length)out.push({i,flips})
+ }
+ return out
+}
+function draw(r=Math.random()*100){return odds.findIndex(n=>(r-=n)<0)}
+function initial(){let b=Array(64).fill(0);b[27]=b[36]=-1;b[28]=b[35]=1;return b}
+function play(b,t,p,{i,flips},trap){
+ let queue=flips.filter(j=>t[j]).sort((a,b)=>a-b).map(j=>[j,t[j]])
+ b[i]=p;t[i]=trap
+ for(let j of flips){b[j]=p;t[j]=0}
+ let steps=[{b:b.slice(),t:t.slice(),at:i}]
+ for(let [j,k] of queue){
+  let targets=k==1?[j]:k==4?[i]:k==5?flips:dirs.slice(k==2?0:4,k==2?4:8).map(d=>j+d).filter(x=>near(j,x))
+  for(let x of targets)if(b[x]==p){b[x]=-p;t[x]=0}
+  steps.push({b:b.slice(),t:t.slice(),at:j,k})
+ }
+ return steps
+}
+function choose(b,armed,p,options){
+ let best=-Infinity,move
+ for(let m of options){
+  let copy=b.slice();copy[m.i]=p;m.flips.forEach(j=>copy[j]=p)
+  let x=m.i%8,y=m.i>>3,corner=(x==0||x==7)&&(y==0||y==7)
+  let score=100*corner-2*moves(copy,-p).length-5*m.flips.filter(j=>armed[j]).length+m.flips.length+Math.random()*3
+  if(score>best){best=score;move=m}
+ }
+ return move
+}
+let b,t,p,busy,fast=false,audio,on=true,epoch=0,last,angle=0
+const who=p=>p==1?'あなた':'CPU',pos=i=>'ABCDEFGH'[i%8]+(1+(i>>3))
+function tone(hz,d=.14){
+ if(!on||!window.AudioContext)return
+ audio??=new AudioContext()
+ let o=audio.createOscillator(),g=audio.createGain()
+ o.frequency.value=hz;o.connect(g);g.connect(audio.destination);g.gain.value=.07;g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+d);o.start();o.stop(audio.currentTime+d)
+}
+$('sound').onclick=()=>{on=!on;$('sound').innerHTML=icon(on?10:11);tone(720)}
+$('speed').onclick=()=>{fast=!fast;$('speed').textContent=fast?'×3':'×1'}
+function log(s){$('history').insertAdjacentHTML('afterbegin','<div><span>'+String(b.filter(Boolean).length-4).padStart(2,'0')+'</span>'+s+'</div>')}
+function render(state={b,t}){
+ const opts=!busy&&p==1?moves(b,p):[]
+ $('board').replaceChildren()
+ state.b.forEach((v,i)=>{
+  let el=document.createElement('button'),m=opts.find(a=>a.i==i),k=state.t[i],mine=k&&v==1
+  el.className='cell'+(m?' legal':'')+(mine?' mine':'')+(i===last?' last':'')
+  el.title=pos(i)+(v==1?' 黒':v?' 白':'')+(mine?' '+names[k]:k?' 罠あり':'')
+  el.setAttribute('aria-label',el.title)
+  if(v)el.innerHTML=`<i class="stone ${v<0?'white':''} ${k?'armed':''} ${state.prev&&state.prev[i]!=v?'flip':''}">${k?icon(mine?k:6):''}</i>`
+  if(m)el.onclick=()=>{if(!busy){tone(310);run(m,epoch)}}
+  else if(mine)el.onclick=()=>detail(k)
+  else el.tabIndex=-1
+  $('board').append(el)
+ })
+ for(let v of [1,-1]){
+  let box=$(v==1?'black':'white');box.classList.toggle('active',p==v)
+  box.querySelector('strong').textContent=state.b.filter(x=>x==v).length
+ }
+ $('turn').textContent='残り '+state.b.filter(x=>!x).length+' マス'
+}
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms/(fast?3:1)))
+async function run(m,id){
+ busy=true
+ while(id==epoch){
+  if(p==-1){
+   $('status').textContent='CPU 思考中';render();await wait(650);if(id!=epoch)return
+   m=choose(b,t.map(Boolean),p,moves(b,p))
+  }
+  let trap=draw(),prev=b.slice(),steps=play(b,t,p,m,trap)
+  last=m.i
+  let label=trap&&p<0?'罠セット':names[trap]
+  $('status').textContent=who(p)+'の抽選';$('result').textContent='抽選中…'
+  let pending=steps[0].t.slice();pending[last]=0
+  render({...steps[0],t:pending,prev})
+  let end=p==1?-60*order.indexOf(trap):30
+  angle+=720+((end-angle)%360+360)%360
+  $('spin').style.transition='transform '+(fast?230:690)+'ms ease-out'
+  $('spin').style.transform='rotate('+angle+'deg)'
+  lights(true)
+  const reach=p===1&&!fast&&(trap===5||trap&&Math.random()<.2)
+  for(let tick=0;tick<5;tick++){
+   tone(420+tick*65,.08);await wait(90);if(id!=epoch)return
+  }
+  if(reach)fanfare('リーチ！',[660,880,660,880,988],false,id)
+  await wait(reach?560:260);if(id!=epoch)return
+  flash.replaceChildren()
+  render(steps[0]);$('result').textContent=who(p)+'　'+label;log(who(p)+' '+pos(last)+'　'+label)
+  if(trap&&p===1)fanfare(reach?'大当り！':'当り！',[523,659,784,1047,784,1047,1319],true,id)
+  else tone(trap?820:220)
+  await wait(trap&&p===1?790:360);if(id!=epoch)return
+  lights(false)
+  for(let n=1;n<steps.length;n++){
+   let s=steps[n],k=s.k
+   $('status').textContent=who(-p)+'の罠が発動'
+   log(pos(s.at)+' '+names[k]+' 発動')
+   $('card').innerHTML='<b>トラップ発動！</b><div style="color:'+colors[k]+'">'+icon(k)+'</div><h3>'+names[k]+'</h3>'+effects[k]
+   $('card').hidden=false;tone([0,620,90,1150,440,175][k],.6)
+   await wait(950);if(id!=epoch)return
+   $('card').hidden=true;render({...s,prev:steps[n-1].b})
+   let tile=$('board').children[s.at]
+   tile.animate([{boxShadow:'inset 0 0 50px '+colors[k],transform:['','scale(1.3)','scale(1.7)','skew(25deg)','rotateY(180deg)','rotate(-180deg)'][k]},{}],fast?150:450)
+   await wait(470);if(id!=epoch)return
+  }
+  p=-p
+  if(!moves(b,p).length){
+   p=-p
+   if(!moves(b,p).length){
+    p=0;render();let diff=b.reduce((a,v)=>a+v),msg=diff==0?'引き分け':who(Math.sign(diff))+'の勝利'
+    $('status').textContent=msg;log(msg)
+    show('<h3>'+msg+'</h3>黒 '+b.filter(x=>x==1).length+' 対 白 '+b.filter(x=>x==-1).length+'<button onclick="start()">もう一度遊ぶ</button>');return
+   }
+   $('status').textContent=who(-p)+'はパス';log($('status').textContent);await wait(850);if(id!=epoch)return
+  }
+  if(p==1){ready();return}
+ }
+}
+function ready(){busy=false;$('status').textContent='あなたのターン';render()}
+function start(){
+ lights(false);epoch++;$('popup').close();$('card').hidden=true;b=initial();t=Array(64).fill(0);p=1;last=null
+ $('history').innerHTML='';log('対戦開始　あなたが先手です')
+ $('result').textContent='石を置いて抽選';angle=0;$('spin').style.transition='none';$('spin').style.transform='none';ready()
+}
+$('reset').onclick=()=>show('<h3>初めから遊びますか？</h3>現在の対戦は終了します。<button onclick="start()">新しく対戦する</button>')
+</script>
+<style>
+#frame .lamp{position:absolute;width:1.55%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(#fffce7,#e6a644 45%,#703408 75%);pointer-events:none;opacity:.65}
+#frame.rolling .lamp,#dial.rolling .bulb{animation:glow .48s ease-in-out infinite alternate;animation-delay:var(--delay)}
+@keyframes glow{from{opacity:.42}to{opacity:1;filter:brightness(1.65) drop-shadow(0 0 5px #ffbf1d)}}
+#frame.won{box-shadow:0 0 32px #ffba21,inset 0 0 20px #ffaf00}
+#flash{position:absolute;inset:0;z-index:4;pointer-events:none;display:grid;place-items:center;overflow:hidden}
+#flash b{font:italic 1000 clamp(35px,6vw,85px)/1.4 "Noto Sans CJK JP",sans-serif;letter-spacing:-.05em;transform:rotate(-8deg);color:#ffed67;-webkit-text-stroke:6px #c32312;paint-order:stroke fill;filter:drop-shadow(0 4px 0 #720720) drop-shadow(0 0 9px #fe9d13);animation:slam .26s ease-out}
+#flash i{position:absolute;left:50%;top:50%;width:1.6%;height:3%;background:var(--color);box-shadow:0 0 6px var(--color);animation:burst .72s ease-out forwards}
+@keyframes slam{from{opacity:0;transform:scale(2) rotate(-15deg)}}
+@keyframes burst{to{transform:rotate(var(--a)) translateY(var(--r)) rotate(270deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){#frame .lamp,#flash *,#dial .bulb{animation:none!important}#flash i{display:none}}
+</style>
+<script>
+const frame=$('frame'),flash=document.createElement('div')
+flash.id='flash';frame.append(flash)
+for(let side=0;side<4;side++)for(let n=0;n<14;n++){
+ let a=10+n*80/13,l=document.createElement('i')
+ l.className='lamp';l.style.cssText='left:'+ [a,98.3,100-a,1.7][side]+'%;top:'+ [1.7,a,98.3,100-a][side]+'%;--delay:'+(-.12*n)+'s'
+ frame.append(l)
+}
+$('dial').querySelectorAll('circle[cy]').forEach((c,i)=>{c.setAttribute('class','bulb');c.style.setProperty('--delay',(-.08*i)+'s')})
+function lights(active){
+ for(let el of [frame,$('dial')])el.classList.toggle('rolling',active)
+ frame.classList.remove('won');flash.replaceChildren()
+}
+function fanfare(label,notes,win,id){
+ flash.innerHTML='<b>'+label+'</b>'
+ if(win){
+  frame.classList.add('won')
+  for(let i=0;i<44;i++)flash.insertAdjacentHTML('afterbegin','<i style="--a:'+i*137+'deg;--r:'+(800+i%12*105)+'%;--color:'+['#ffde24','#ff48ac','#37fff6','#fff'][i%4]+'"></i>')
+ }
+ notes.forEach((hz,i)=>setTimeout(()=>{if(epoch===id)tone(hz,.23)},i*(fast?26:77)))
+}
+</script>
+<script>start()</script></html>
