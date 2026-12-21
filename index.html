@@ -72,8 +72,8 @@ for(let i=0;i<2200;i++){
  ctx.fillStyle=i%3?'#f4ccff88':'#ffdfaa99';ctx.fillRect(x,y,r,r)
  if(i%55==0){ctx.fillRect(x-4,y,9,1);ctx.fillRect(x,y-5,1,11)}
 }
-const names=['罠なし','影分身','一列支配','大爆発','時止め','世界反転']
-const effects=['通常の石を置く。','発動地点から近い空きマスに味方を3個召喚。満杯なら自身を取り返す。','縦か横のランダムな一列を、空きマスごと自分の色で埋める。','罠を中心に3×3の石と罠を敵味方ごと消す。残り9石以下で両者が置けない場合は中央4石から再開。','次の手を打った後、もう一度置ける。重複なし。置けないと失効。','空きマスも含め全36マスを罠の主の色に変えて即勝利。残りの発動も止まる。']
+const names=['罠なし','影分身','一列支配','大爆発','時止め','白黒反転']
+const effects=['通常の石を置く。','発動地点から近い空きマスに味方を3個召喚。満杯なら自身を取り返す。','縦か横のランダムな一列を、空きマスごと自分の色で埋める。','罠を中心に3×3の石と罠を敵味方ごと消す。残り9石以下で両者が置けない場合は中央4石から再開。','次の手を打った後、もう一度置ける。重複なし。置けないと失効。','盤上の白石と黒石をすべて入れ替える。空きマスはそのまま。反転した石の未発動の罠は消える。']
 const odds=[50,17,12,13,7.5,0.5],colors=['#c8c0d3','#86dcff','#ff876a','#ffda67','#efa1ff','#77f7d3']
 function row(i){return `<i class="icon" style="color:${colors[i]}">${icon(i)}</i><span>${names[i]}</span><em>${odds[i]}%</em>`}
 let ring='',order=[1,2,3,4,5,0]
@@ -126,10 +126,9 @@ function play(b,t,p,{i,flips},trap){
   }else if(k===3){
    targets=cells.filter(x=>dist(x)<=2)
   }else if(k===5)targets=cells
-  targets=targets.filter(x=>k===3?b[x]:b[x]!==-p)
-  for(let x of targets){b[x]=k===3?0:-p;t[x]=0}
+  targets=targets.filter(x=>(k===3||k===5)?b[x]:b[x]!==-p)
+  for(let x of targets){b[x]=k===3?0:k===5?-b[x]:-p;t[x]=0}
   steps.push({b:b.slice(),t:t.slice(),at:j,k,targets,line})
-  if(k===5)break
  }
  if(steps.some(s=>s.k===3)&&b.filter(Boolean).length<10&&!moves(b,1).length&&!moves(b,-1).length){
   b.splice(0,36,...initial());t.fill(0)
@@ -270,7 +269,7 @@ function lights(active){
 }
 function describe(s){
  const n=s.targets.length
- return ['',n+'個の石を召喚', (s.line[1]-s.line[0]===1?'横':'縦')+'一列を占領',n+'個の石が消滅','次の手番は2回行動','全36マスを支配 ・ 即勝利'][s.k]
+ return ['',n+'個の石を召喚', (s.line[1]-s.line[0]===1?'横':'縦')+'一列を占領',n+'個の石が消滅','次の手番は2回行動','すべての白石と黒石が入れ替わる'][s.k]
 }
 function impact(k){
  if(!on||!audio)return
@@ -367,11 +366,11 @@ function activate(s,prev,id,msg){
     for(let j=0;j<60;j++){c.rotate(tau/60);beam(0,160,0,j%5?153:136,j%5?2:5,ink)}
     c.rotate(-tau*v);beam(0,0,0,-132,6,'#ffffff');c.rotate(-tau*v/3);beam(0,0,80,0,8,ink);c.restore()
    }else{
-    const radius=v*1100
+    const radius=v*740
     c.shadowBlur=0
     for(let j=0;j<36;j++){
      const [a,b]=xy(j)
-     if(Math.hypot(x-a,y-b)<radius)flare(a,b,60,ink)
+     if(prev.b[j]&&Math.abs(Math.hypot(x-a,y-b)-radius)<95)flare(a,b,58,prev.b[j]===1?"#ffffff":"#937dff")
     }
     ring(x,y,1+radius,10,'#fff')
    }
