@@ -39,7 +39,7 @@ dialog{width:min(92%,460px);padding:26px;line-height:1.8}dialog::backdrop{backgr
 <main><aside><div class="scores"><div class="panel score" id="black"><i class="stone"></i><b>あなた<small>PLAYER</small></b></div><div class="panel score" id="white"><i class="stone white"></i><b>CPU<small>OPPONENT</small></b></div></div>
 <div class="panel log"><h3 id="logtitle">対戦ログ</h3><div id="history"></div></div></aside>
 <section><h2 id="status" aria-live="polite"></h2><div id="frame"><div id="board"></div></div><footer><span id="turn"><i class="stone"></i>あなたは黒</span><button id="logs">対戦ログ</button><button id="reset">初めから</button></footer></section>
-<aside><div class="panel wheel"><h3>トラップルーレット</h3><svg id="dial" viewBox="-120 -120 240 240"></svg><div id="result" aria-live="polite">石を置いて抽選</div></div><div class="panel list" id="list"><h3>抽選確率</h3></div></aside></main>
+<aside><div class="panel wheel"><h3>トラップルーレット</h3><svg id="dial" viewBox="-120 -120 240 240"></svg><button id="result" style="display:block;width:calc(100% - 12px)" aria-live="polite">石を置いて抽選</button></div><div class="panel list" id="list"><h3>抽選確率</h3></div></aside></main>
 <dialog id="popup"><div id="content"></div><form method="dialog"><button>閉じる</button></form></dialog>
 <script>
 const $=s=>document.getElementById(s)
@@ -205,6 +205,7 @@ async function run(m,id){
   lights(false)
   for(let n=1;n<steps.length;n++){
    let s=steps[n],k=s.k
+   triggered++
    const msg=describe(s)
    log(pos(s.at)+' '+names[k]+' ・ '+msg)
    await activate(s,steps[n-1],id,msg)
@@ -226,7 +227,12 @@ async function run(m,id){
    if(!moves(b,p).length){
     p=0;render();let diff=b.reduce((a,v)=>a+v),msg=diff==0?'引き分け':who(Math.sign(diff))+'の勝利'
     $('status').textContent=msg;log(msg)
-    show('<h3>'+msg+'</h3>黒 '+b.filter(x=>x==1).length+' 対 白 '+b.filter(x=>x==-1).length+'<button onclick="start()">もう一度遊ぶ</button>');return
+    $('result').textContent='対戦結果をもう一度見る'
+    $('result').disabled=false;$('result').onclick=()=>finishGame(false)
+    $('popup').close()
+    await wait(650)
+    if(id===epoch&&!endDialog.open&&!$('popup').open)finishGame()
+    return
    }
    $('status').textContent=who(-p)+'はパス';log($('status').textContent);await wait(850);if(id!=epoch)return
   }
@@ -235,6 +241,7 @@ async function run(m,id){
 }
 function ready(){busy=false;$('status').textContent=extra?'あなたの追加ターン':'あなたのターン';render()}
 function start(){
+ triggered=0;endDialog.close();$('result').onclick=null;$('result').disabled=true
  turnNo=0;bonus=0;extra=false;lights(false);epoch++;$('popup').close();b=initial();t=Array(36).fill(0);p=1;last=null
  $('history').innerHTML='';log('対戦開始　あなたが先手です')
  $('result').textContent='石を置いて抽選';angle=0;$('spin').style.transition='none';$('spin').style.transform='none';ready()
@@ -379,6 +386,91 @@ function activate(s,prev,id,msg){
  }
  requestAnimationFrame(paint)
  })
+}
+</script>
+<style>
+#finish{--accent:#ffd374;--aura:#b96619;--paper:#fff5cb;width:min(94vw,428px);max-height:96svh;text-align:center;padding:clamp(15px,3svh,28px) 6px 16px;border:1px solid var(--accent);box-shadow:inset 0 0 0 4px #120b21,inset 0 0 0 5px var(--accent),0 0 65px #000b;background:radial-gradient(ellipse at 50% 15%,color-mix(in srgb,var(--aura) 45%,transparent),transparent 51%),linear-gradient(#1d1030,#100d20 75%);isolation:isolate;overflow-x:hidden;line-height:1.4}
+#finish[data-mode="0"]{--accent:#9ffaf0;--aura:#007784;--paper:#e1fff8}
+#finish[data-mode="-1"]{--accent:#c0b4ff;--aura:#6641ca;--paper:#eeeaff}
+#finish[open]{animation:reveal .38s cubic-bezier(.16,.88,.28,1.2)}
+#finish::backdrop{background:#060312bf;backdrop-filter:blur(3px)}
+#celebration:before{content:"";position:absolute;top:15%;left:50%;width:150%;aspect-ratio:1;z-index:-2;background:repeating-conic-gradient(var(--accent) 0deg,transparent 5deg 14deg);mask-image:radial-gradient(#000,transparent 62%);opacity:.24;animation:sun 34s linear infinite}
+@keyframes sun{from{transform:translate(-50%,-50%)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes reveal{from{opacity:0;transform:translateY(36px) scale(.8)}}
+#crest{width:auto;height:clamp(58px,13svh,108px);color:var(--accent);filter:drop-shadow(0 0 10px var(--aura))}
+#verdict{font:bold clamp(38px,12vw,60px)/1 Georgia;letter-spacing:.035em;margin:2px 0 6px;color:transparent;background:linear-gradient(#fff 5%,var(--paper) 38%,var(--accent) 55%,var(--paper) 90%);background-clip:text;filter:drop-shadow(0 3px 0 #472942);animation:reveal .45s .1s both}
+#caption{color:var(--paper);font:bold 16px "Noto Serif CJK JP",serif;letter-spacing:.14em}
+#caption:before,#caption:after{content:"✦";color:var(--accent);margin:0 12px}
+#comparison{display:flex;align-items:center;justify-content:center;margin:clamp(12px,3svh,23px) auto 14px}
+#comparison>div{width:29%;font-weight:bold;font-size:13px}
+#comparison strong{display:block;font:bold clamp(35px,11vw,52px)/1.2 Georgia}
+#comparison .leader{color:var(--accent);text-shadow:0 0 15px var(--aura)}
+#comparison .stone{display:inline-block;width:17px;vertical-align:middle;margin-right:6px}
+#finalBoard{display:grid;grid-template-columns:repeat(6,1fr);width:32%!important;max-width:134px;background:#0a312e;gap:1px;border:1px solid var(--accent);padding:4px;box-shadow:0 4px 16px #0007}
+#finalBoard i{display:grid;place-items:center;aspect-ratio:1;background:#18594c}
+#finalBoard .stone{width:81%;margin:0;box-shadow:inset 0 1px 1px #fff9,0 1px 2px #0008}
+#summary{margin:auto;width:88%;font-size:13px;border-block:1px solid #fff2;padding:10px 0;color:#e4d8ee}
+#summary b{color:var(--paper);font:bold 18px Georgia;margin:0 3px}
+#finish button{width:86%;font-weight:bold;border:0;margin:8px auto 0;padding:8px}
+#finish #replay{margin-top:18px;color:#1a0d23;background:linear-gradient(var(--paper),var(--accent));border:1px solid var(--paper);padding:12px;font-size:17px;letter-spacing:.1em;box-shadow:0 3px 0 var(--aura)}
+#finish button:focus-visible{outline:2px solid white;outline-offset:3px}
+#celebration{position:absolute;inset:5px;overflow:hidden;z-index:-1;pointer-events:none}#finish .spark{position:absolute;top:0;pointer-events:none;z-index:-1;animation:fall 3s linear infinite}
+@keyframes fall{from{transform:translateY(-30px) rotate(0)}to{transform:translateY(620px) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){#finish[open],#celebration:before,#verdict{animation:none;transform:none}#celebration:before,.spark{display:none}}
+</style>
+<dialog id="finish" aria-labelledby="caption">
+<div id="celebration" aria-hidden="true"></div><svg id="crest" viewBox="0 0 240 110" aria-hidden="true">
+<defs><linearGradient id="metal" x2=".8" y2="1"><stop stop-color="var(--paper)"/><stop offset=".45" stop-color="var(--accent)"/><stop offset=".72" stop-color="var(--aura)"/><stop offset="1" stop-color="var(--paper)"/></linearGradient></defs>
+<g fill="url(#metal)" id="wreath"></g>
+<g transform="translate(120 55)" fill="url(#metal)" stroke="var(--paper)" stroke-width="1.5" id="medal"></g>
+</svg>
+<div id="verdict"></div><div id="caption"></div>
+<div id="comparison"><div id="playerEnd"><i class="stone"></i>あなた<strong></strong></div><div id="finalBoard" aria-label="最終盤面"></div><div id="cpuEnd"><i class="stone white"></i>CPU<strong></strong></div></div>
+<div id="summary"></div>
+<button id="replay" onclick="start()">もう一度遊ぶ</button>
+<button onclick="$('finish').close()">盤面を見る</button>
+</dialog>
+<script>
+let triggered=0
+const endDialog=$('finish')
+$('wreath').innerHTML=[-1,1].map(sign=>`<g transform="translate(120 14) scale(${sign} 1)"><path d="M12 87Q84 85 80 6" fill="none" stroke="currentColor" stroke-width="2"/>${Array.from({length:9},(_,i)=>`<path transform="rotate(${i*9+5}) translate(80 0)" d="M0 0Q-2 -15 12 -22Q13 -8 0 0M0 6Q-15 -3 -13 -16Q-1 -10 0 6"/>`).join('')}</g>`).join('')
+let tallyFrame
+function finishGame(animate=true){
+ const black=b.filter(x=>x===1).length,white=b.filter(x=>x===-1).length
+ const diff=black-white,mode=Math.sign(diff)
+ endDialog.dataset.mode=mode
+ $('verdict').textContent=mode>0?'VICTORY':mode<0?'DEFEAT':'DRAW'
+ $('caption').textContent=mode===0?'引き分け':Math.abs(diff)+'石差で'+(mode>0?'勝利':'敗北')
+ $('medal').innerHTML=mode>0?
+ '<path d="M-40 14L-46 -24L-21 -5L0 -39L21 -5L46 -24L40 14Z M-39 21H39V30H-39Z"/><path fill="#7d325c" d="M0 -15L9 -2L0 10L-9 -2Z"/><circle cx="0" cy="-43" r="4"/><circle cx="-47" cy="-28" r="4"/><circle cx="47" cy="-28" r="4"/>':
+ mode<0?'<path d="M-5 -41L-40 -29Q-39 18 -6 39L-12 6L-1 -7L-14 -16Z M4 -41L41 -29Q40 16 2 41L-2 8L12 -8L0 -18Z"/>':
+ '<circle r="36"/><path fill="#1c1433" d="M0 -36A36 36 0 0 0 0 36Q-30 18 0 0Q30 -18 0 -36"/>'
+ $('finalBoard').innerHTML=b.map(x=>'<i>'+(x?'<span class="stone '+(x<0?'white':'')+'"></span>':'')+'</i>').join('')
+ $('summary').innerHTML='全 <b>'+turnNo+'</b> 手　│　罠発動 <b>'+triggered+'</b> 回'
+ $('playerEnd').classList.toggle('leader',mode>0)
+ $('cpuEnd').classList.toggle('leader',mode<0)
+ endDialog.querySelectorAll('.spark').forEach(el=>el.remove())
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ if(!reduced)for(let i=0;i<(mode>0?48:20);i++){
+  const dot=document.createElement('i')
+  dot.className='spark'
+  dot.style.cssText=`left:${Math.random()*100}%;background:${i%2?'var(--accent)':'var(--paper)'};width:${mode>0?5:3}px;height:${mode>0?10:3}px;opacity:${.22+Math.random()*.4};animation-delay:-${Math.random()*4}s;animation-duration:${2+Math.random()*4}s`
+  $('celebration').append(dot)
+ }
+ endDialog.showModal()
+ endDialog.scrollTop=0
+ const begin=performance.now(),id=epoch
+ cancelAnimationFrame(tallyFrame)
+ function tally(now){
+  const f=animate&&!reduced?Math.min(1,Math.max(0,(now-begin)/(fast?280:850))):1
+  $('playerEnd').querySelector('strong').textContent=Math.round(black*(1-(1-f)**3))
+  $('cpuEnd').querySelector('strong').textContent=Math.round(white*(1-(1-f)**3))
+  if(f<1&&endDialog.open)tallyFrame=requestAnimationFrame(tally)
+ }
+ tally(begin)
+ if(animate)(mode>0?[392,523,659,784,1047]:mode<0?[392,330,294,196]:[392,523,392]).forEach((note,i)=>setTimeout(()=>{
+  if(id===epoch&&endDialog.open)tone(note,.42)
+ },i*(fast?75:155)))
 }
 </script>
 <script>start()</script></html>
